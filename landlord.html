@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斗地主游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            background: linear-gradient(135deg, #2d5016 0%, #1a3009 50%, #0d1a05 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+        
+        .player-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            position: relative;
+        }
+        
+        .top-player {
+            justify-content: center;
+            margin-bottom: 10px;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .middle-area {
+            flex: 1;
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 30px;
+        }
+        
+        .left-player, .right-player {
+            width: 180px;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding-top: 20px;
+        }
+        
+        .left-player .player-info, .right-player .player-info {
+            margin-bottom: 15px;
+        }
+        
+        .top-player .player-info {
+            margin-bottom: 10px;
+        }
+        
+        .center-played-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+        
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .player-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid #ffd700;
+            background: linear-gradient(145deg, #4a4a4a, #2a2a2a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 5px;
+            position: relative;
+        }
+        
+        .landlord-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 30px;
+            height: 30px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            border: 2px solid #fff;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .player-name {
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+        
+        .card-count {
+            color: #ffd700;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .card {
+            width: 70px;
+            height: 100px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 8px;
+            border: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+            user-select: none;
+        }
+        
+        .card.selected {
+            transform: translateY(-30px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            border-color: #ffd700;
+        }
+        
+        .card.face-down {
+            background: linear-gradient(145deg, #2c3e50, #1a252f);
+            color: transparent;
+        }
+        
+        .card.face-down::after {
+            content: "🂠";
+            font-size: 36px;
+            color: #3498db;
+        }
+        
+        .card-value {
+            font-size: 18px;
+            font-weight: bold;
+            position: absolute;
+            top: 5px;
+            left: 8px;
+        }
+        
+        .card-suit {
+            font-size: 22px;
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .card-value-bottom {
+            font-size: 18px;
+            font-weight: bold;
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            transform: rotate(180deg);
+        }
+        
+        .card.red {
+            color: #e74c3c;
+        }
+        
+        .card.black {
+            color: #2c3e50;
+        }
+        
+        .card.joker-red {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: #fff;
+        }
+        
+        .card.joker-black {
+            background: linear-gradient(145deg, #2c3e50, #1a252f);
+            color: #fff;
+        }
+        
+        .card.joker-red .card-value,
+        .card.joker-black .card-value {
+            position: static;
+            transform: none;
+        }
+        
+        .card.joker-red .card-suit,
+        .card.joker-black .card-suit {
+            position: static;
+            transform: none;
+            font-size: 20px;
+        }
+        
+        .played-cards {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+            margin: 10px 0;
+        }
+        
+        .played-cards .card {
+            margin: 0 -10px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #2c3e50;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(145deg, #95a5a6, #7f8c8d);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.6);
+        }
+        
+        .btn-success {
+            background: linear-gradient(145deg, #27ae60, #229954);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4);
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(39, 174, 96, 0.6);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .game-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 30px 50px;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            z-index: 1000;
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+        
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2c3e50 0%, #1a252f 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+        }
+        
+        .game-title {
+            font-size: 64px;
+            color: #ffd700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 50px;
+            font-weight: bold;
+        }
+        
+        .mode-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .mode-btn {
+            padding: 20px 60px;
+            font-size: 20px;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+            background: transparent;
+            color: #ffd700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .mode-btn:hover {
+            background: #ffd700;
+            color: #2c3e50;
+            transform: scale(1.05);
+        }
+        
+        .hint-text {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .landlord-cards-preview {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .bid-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+        
+        .bid-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .current-turn {
+            color: #ffd700;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .card-type-hint {
+            position: fixed;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffd700;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 100;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 开始界面 -->
+    <div id="startScreen" class="start-screen">
+        <h1 class="game-title">🃏 斗地主</h1>
+        <div class="mode-selection">
+            <button class="mode-btn" onclick="startGame('ai')">
+                🤖 人机对战
+            </button>
+            <button class="mode-btn" onclick="startGame('human')">
+                👥 本地多人
+            </button>
+        </div>
+        <p class="hint-text">提示：选择游戏模式开始游戏</p>
+    </div>
+
+    <!-- 游戏主界面 -->
+    <div id="gameContainer" class="game-container hidden">
+        <!-- 上方玩家 -->
+        <div id="topPlayer" class="player-area top-player">
+            <div class="player-info">
+                <div class="player-avatar" id="topAvatar">🤖</div>
+                <div class="player-name" id="topPlayerName">电脑1</div>
+                <div class="card-count" id="topCardCount">剩余: 17张</div>
+            </div>
+            <div id="topCards" class="cards-container"></div>
+            <div id="topPlayedCards" class="played-cards"></div>
+        </div>
+
+        <!-- 中间区域 -->
+        <div class="middle-area">
+            <!-- 左侧玩家 -->
+            <div id="leftPlayer" class="player-area left-player">
+                <div class="player-info">
+                    <div class="player-avatar" id="leftAvatar">🤖</div>
+                    <div class="player-name" id="leftPlayerName">电脑2</div>
+                    <div class="card-count" id="leftCardCount">剩余: 17张</div>
+                </div>
+                <div id="leftCards" class="cards-container"></div>
+                <div id="leftPlayedCards" class="played-cards"></div>
+            </div>
+
+            <!-- 中间出牌区 -->
+            <div class="center-played-area">
+                <!-- 叫地主区域 -->
+                <div id="bidArea" class="bid-area hidden">
+                    <div class="current-turn" id="bidTurnText">当前叫分：玩家</div>
+                    <div id="landlordPreview" class="landlord-cards-preview hidden">
+                        <div class="card">?</div>
+                        <div class="card">?</div>
+                        <div class="card">?</div>
+                    </div>
+                    <div class="bid-buttons" id="bidButtons">
+                        <button class="btn btn-danger" onclick="playerBid(0)">不叫</button>
+                        <button class="btn btn-primary" onclick="playerBid(1)">1分</button>
+                        <button class="btn btn-primary" onclick="playerBid(2)">2分</button>
+                        <button class="btn btn-success" onclick="playerBid(3)">3分</button>
+                    </div>
+                </div>
+                
+                <!-- 游戏信息 -->
+                <div id="gameInfo" class="game-info hidden">
+                    <div class="current-turn" id="turnText">当前回合：玩家</div>
+                    <div id="lastPlayedArea" class="played-cards"></div>
+                    <div id="lastPlayerText" class="hint-text"></div>
+                </div>
+            </div>
+
+            <!-- 右侧玩家 -->
+            <div id="rightPlayer" class="player-area right-player hidden">
+                <div class="player-info">
+                    <div class="player-avatar" id="rightAvatar">👤</div>
+                    <div class="player-name" id="rightPlayerName">玩家3</div>
+                    <div class="card-count" id="rightCardCount">剩余: 17张</div>
+                </div>
+                <div id="rightCards" class="cards-container"></div>
+                <div id="rightPlayedCards" class="played-cards"></div>
+            </div>
+        </div>
+
+        <!-- 下方玩家（当前玩家） -->
+        <div id="bottomPlayer" class="player-area bottom-player">
+            <div id="bottomPlayedCards" class="played-cards"></div>
+            <div id="bottomCards" class="cards-container"></div>
+            <div class="player-info">
+                <div class="player-avatar" id="bottomAvatar">👤</div>
+                <div class="player-name" id="bottomPlayerName">玩家</div>
+                <div class="card-count" id="bottomCardCount">剩余: 17张</div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div id="actionButtons" class="action-buttons hidden">
+                <button id="hintBtn" class="btn btn-secondary" onclick="showHint()">提示</button>
+                <button id="passBtn" class="btn btn-secondary" onclick="playerPass()">不出</button>
+                <button id="playBtn" class="btn btn-primary" onclick="playerPlay()">出牌</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏消息 -->
+    <div id="gameMessage" class="game-message hidden"></div>
+
+    <script>
+        const SUITS = ['♠', '♥', '♣', '♦'];
+        const VALUES = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+        
+        const CARD_RANKS = {
+            '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10,
+            'J': 11, 'Q': 12, 'K': 13, 'A': 14, '2': 15, 'SMALL_JOKER': 16, 'BIG_JOKER': 17
+        };
+
+        const CARD_TYPES = {
+            SINGLE: '单张',
+            PAIR: '对子',
+            TRIPLE: '三张',
+            TRIPLE_ONE: '三带一',
+            TRIPLE_TWO: '三带二',
+            STRAIGHT: '顺子',
+            DOUBLE_STRAIGHT: '连对',
+            TRIPLE_STRAIGHT: '飞机',
+            BOMB: '炸弹',
+            ROCKET: '王炸',
+            FOUR_TWO: '四带二'
+        };
+
+        let gameState = {
+            mode: 'ai',
+            players: [],
+            currentPlayerIndex: 0,
+            landlordIndex: -1,
+            landlordCards: [],
+            bidWinner: -1,
+            highestBid: 0,
+            lastPlayedCards: [],
+            lastPlayedType: null,
+            lastPlayedPlayer: -1,
+            passCount: 0,
+            gameOver: false,
+            selectedCards: [],
+            isBidding: false
+        };
+
+        class Card {
+            constructor(suit, value) {
+                this.suit = suit;
+                this.value = value;
+                this.rank = CARD_RANKS[value];
+                this.isSelected = false;
+                this.id = `${suit}${value}`;
+            }
+
+            get isRed() {
+                return this.suit === '♥' || this.suit === '♦';
+            }
+
+            get isJoker() {
+                return this.value === 'SMALL_JOKER' || this.value === 'BIG_JOKER';
+            }
+
+            get isBigJoker() {
+                return this.value === 'BIG_JOKER';
+            }
+        }
+
+        class Player {
+            constructor(name, isAI = true, position = 'bottom') {
+                this.name = name;
+                this.isAI = isAI;
+                this.cards = [];
+                this.position = position;
+                this.isLandlord = false;
+            }
+
+            sortCards() {
+                this.cards.sort((a, b) => b.rank - a.rank);
+            }
+
+            addCard(card) {
+                this.cards.push(card);
+                this.sortCards();
+            }
+
+            removeCards(cardsToRemove) {
+                for (let card of cardsToRemove) {
+                    const index = this.cards.findIndex(c => c.id === card.id);
+                    if (index > -1) {
+                        this.cards.splice(index, 1);
+                    }
+                }
+            }
+        }
+
+        function createDeck() {
+            const deck = [];
+            for (let suit of SUITS) {
+                for (let value of VALUES) {
+                    deck.push(new Card(suit, value));
+                }
+            }
+            deck.push(new Card('🃏', 'SMALL_JOKER'));
+            deck.push(new Card('🃏', 'BIG_JOKER'));
+            return deck;
+        }
+
+        function shuffle(deck) {
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        function initPlayers(mode) {
+            gameState.players = [];
+            
+            if (mode === 'ai') {
+                gameState.players.push(new Player('玩家', false, 'bottom'));
+                gameState.players.push(new Player('电脑1', true, 'top'));
+                gameState.players.push(new Player('电脑2', true, 'left'));
+                
+                document.getElementById('rightPlayer').classList.add('hidden');
+                document.getElementById('topPlayer').classList.remove('hidden');
+                document.getElementById('leftPlayer').classList.remove('hidden');
+            } else {
+                gameState.players.push(new Player('玩家1', false, 'bottom'));
+                gameState.players.push(new Player('玩家2', false, 'top'));
+                gameState.players.push(new Player('玩家3', false, 'left'));
+                
+                document.getElementById('rightPlayer').classList.add('hidden');
+                document.getElementById('topPlayer').classList.remove('hidden');
+                document.getElementById('leftPlayer').classList.remove('hidden');
+            }
+        }
+
+        function dealCards() {
+            const deck = shuffle(createDeck());
+            
+            gameState.landlordCards = deck.splice(51, 3);
+            
+            for (let i = 0; i < 51; i++) {
+                gameState.players[i % 3].addCard(deck[i]);
+            }
+            
+            renderAllPlayers();
+        }
+
+        function getPlayerPositionIndex(position) {
+            switch (position) {
+                case 'bottom': return 0;
+                case 'top': return 1;
+                case 'left': return 2;
+                case 'right': return 3;
+                default: return 0;
+            }
+        }
+
+        function getPositionElementId(position, type) {
+            const positionMap = {
+                'bottom': 'bottom',
+                'top': 'top',
+                'left': 'left',
+                'right': 'right'
+            };
+            const pos = positionMap[position];
+            
+            switch (type) {
+                case 'cards': return `${pos}Cards`;
+                case 'played': return `${pos}PlayedCards`;
+                case 'name': return `${pos}PlayerName`;
+                case 'count': return `${pos}CardCount`;
+                case 'avatar': return `${pos}Avatar`;
+                default: return `${pos}Cards`;
+            }
+        }
+
+        function renderCard(card, isFaceDown = false, isSelectable = true) {
+            const div = document.createElement('div');
+            div.className = 'card';
+            
+            if (isFaceDown) {
+                div.classList.add('face-down');
+                return div;
+            }
+            
+            div.dataset.cardId = card.id;
+            
+            if (card.isJoker) {
+                div.classList.add(card.isBigJoker ? 'joker-red' : 'joker-black');
+                const valueDiv = document.createElement('div');
+                valueDiv.className = 'card-value';
+                valueDiv.textContent = card.isBigJoker ? '大' : '小';
+                const suitDiv = document.createElement('div');
+                suitDiv.className = 'card-suit';
+                suitDiv.textContent = '🃏';
+                div.appendChild(valueDiv);
+                div.appendChild(suitDiv);
+            } else {
+                div.classList.add(card.isRed ? 'red' : 'black');
+                const valueDiv = document.createElement('div');
+                valueDiv.className = 'card-value';
+                valueDiv.textContent = card.value;
+                const suitDiv = document.createElement('div');
+                suitDiv.className = 'card-suit';
+                suitDiv.textContent = card.suit;
+                const valueBottomDiv = document.createElement('div');
+                valueBottomDiv.className = 'card-value-bottom';
+                valueBottomDiv.textContent = card.value;
+                div.appendChild(valueDiv);
+                div.appendChild(suitDiv);
+                div.appendChild(valueBottomDiv);
+            }
+            
+            if (isSelectable && !card.isAI) {
+                div.onclick = () => toggleCardSelection(card, div);
+            }
+            
+            if (card.isSelected) {
+                div.classList.add('selected');
+            }
+            
+            return div;
+        }
+
+        function toggleCardSelection(card, element) {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            if (player.isAI || gameState.isBidding) return;
+            
+            card.isSelected = !card.isSelected;
+            
+            if (card.isSelected) {
+                if (!gameState.selectedCards.includes(card)) {
+                    gameState.selectedCards.push(card);
+                }
+                element.classList.add('selected');
+            } else {
+                const index = gameState.selectedCards.indexOf(card);
+                if (index > -1) {
+                    gameState.selectedCards.splice(index, 1);
+                }
+                element.classList.remove('selected');
+            }
+            
+            checkCardType();
+        }
+
+        function checkCardType() {
+            const hintElement = document.querySelector('.card-type-hint');
+            if (!hintElement) {
+                const hint = document.createElement('div');
+                hint.className = 'card-type-hint';
+                document.body.appendChild(hint);
+            }
+            
+            const hint = document.querySelector('.card-type-hint');
+            
+            if (gameState.selectedCards.length === 0) {
+                hint.textContent = '';
+                hint.classList.add('hidden');
+                return;
+            }
+            
+            const cardType = identifyCardType(gameState.selectedCards);
+            if (cardType) {
+                hint.textContent = `牌型: ${cardType.type}`;
+                hint.classList.remove('hidden');
+            } else {
+                hint.textContent = '无效牌型';
+                hint.classList.remove('hidden');
+            }
+        }
+
+        function renderPlayerCards(player) {
+            const containerId = getPositionElementId(player.position, 'cards');
+            const container = document.getElementById(containerId);
+            
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            const isCurrentPlayer = player === gameState.players[gameState.currentPlayerIndex];
+            const isFaceDown = player.isAI && gameState.mode === 'ai';
+            
+            const isBottomPlayer = player.position === 'bottom';
+            const isTopPlayer = player.position === 'top';
+            const isLeftPlayer = player.position === 'left';
+            
+            let overlap = '-30px';
+            let cardWidth = '70px';
+            let cardHeight = '100px';
+            
+            if (isFaceDown) {
+                overlap = '-45px';
+                cardWidth = '50px';
+                cardHeight = '70px';
+            } else if (isLeftPlayer) {
+                overlap = '-85px';
+                cardWidth = '70px';
+                cardHeight = '100px';
+            } else if (isTopPlayer) {
+                overlap = '-55px';
+            }
+            
+            for (let i = 0; i < player.cards.length; i++) {
+                const card = player.cards[i];
+                const cardElement = renderCard(card, isFaceDown, isCurrentPlayer && !player.isAI);
+                
+                cardElement.style.marginLeft = i === 0 ? '0' : overlap;
+                cardElement.style.zIndex = i;
+                cardElement.style.width = cardWidth;
+                cardElement.style.height = cardHeight;
+                
+                if (isLeftPlayer && !isFaceDown) {
+                    cardElement.style.transform = 'rotate(90deg)';
+                    cardElement.style.transformOrigin = 'center center';
+                    cardElement.style.marginLeft = i === 0 ? '0' : '-80px';
+                }
+                
+                container.appendChild(cardElement);
+            }
+            
+            const countElement = document.getElementById(getPositionElementId(player.position, 'count'));
+            if (countElement) {
+                countElement.textContent = `剩余: ${player.cards.length}张`;
+            }
+        }
+
+        function renderPlayedCards(player, cards) {
+            const containerId = getPositionElementId(player.position, 'played');
+            const container = document.getElementById(containerId);
+            
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            for (let i = 0; i < cards.length; i++) {
+                const cardElement = renderCard(cards[i], false, false);
+                cardElement.style.marginLeft = i === 0 ? '0' : '-40px';
+                cardElement.style.zIndex = i;
+                cardElement.style.cursor = 'default';
+                cardElement.onclick = null;
+                container.appendChild(cardElement);
+            }
+        }
+
+        function renderAllPlayers() {
+            for (let player of gameState.players) {
+                renderPlayerCards(player);
+            }
+            updateAvatars();
+        }
+
+        function updateAvatars() {
+            for (let player of gameState.players) {
+                const avatarElement = document.getElementById(getPositionElementId(player.position, 'avatar'));
+                if (avatarElement) {
+                    avatarElement.innerHTML = player.isAI ? '🤖' : '👤';
+                    
+                    const existingBadge = avatarElement.querySelector('.landlord-badge');
+                    if (existingBadge) {
+                        existingBadge.remove();
+                    }
+                    
+                    if (player.isLandlord) {
+                        const badge = document.createElement('div');
+                        badge.className = 'landlord-badge';
+                        badge.textContent = '👑';
+                        avatarElement.appendChild(badge);
+                    }
+                }
+            }
+        }
+
+        function identifyCardType(cards) {
+            if (!cards || cards.length === 0) return null;
+            
+            const sortedCards = [...cards].sort((a, b) => a.rank - b.rank);
+            const ranks = sortedCards.map(c => c.rank);
+            const values = sortedCards.map(c => c.value);
+            
+            const rankCounts = {};
+            for (let rank of ranks) {
+                rankCounts[rank] = (rankCounts[rank] || 0) + 1;
+            }
+            
+            const countValues = Object.values(rankCounts).sort((a, b) => b - a);
+            const uniqueRanks = Object.keys(rankCounts).map(Number).sort((a, b) => a - b);
+            
+            if (cards.length === 2) {
+                if (values.includes('SMALL_JOKER') && values.includes('BIG_JOKER')) {
+                    return { type: CARD_TYPES.ROCKET, value: 17 };
+                }
+            }
+            
+            if (cards.length === 1) {
+                return { type: CARD_TYPES.SINGLE, value: ranks[0] };
+            }
+            
+            if (cards.length === 2 && countValues[0] === 2) {
+                return { type: CARD_TYPES.PAIR, value: uniqueRanks[0] };
+            }
+            
+            if (cards.length === 4 && countValues[0] === 4) {
+                return { type: CARD_TYPES.BOMB, value: uniqueRanks[0] };
+            }
+            
+            if (cards.length === 3 && countValues[0] === 3) {
+                return { type: CARD_TYPES.TRIPLE, value: uniqueRanks[0] };
+            }
+            
+            if (cards.length === 4 && countValues[0] === 3 && countValues[1] === 1) {
+                const tripleRank = Object.keys(rankCounts).find(r => rankCounts[r] === 3);
+                return { type: CARD_TYPES.TRIPLE_ONE, value: Number(tripleRank) };
+            }
+            
+            if (cards.length === 5 && countValues[0] === 3 && countValues[1] === 2) {
+                const tripleRank = Object.keys(rankCounts).find(r => rankCounts[r] === 3);
+                return { type: CARD_TYPES.TRIPLE_TWO, value: Number(tripleRank) };
+            }
+            
+            if (cards.length >= 5 && countValues.every(c => c === 1)) {
+                const isStraight = checkSequence(uniqueRanks);
+                if (isStraight && !uniqueRanks.includes(15) && !uniqueRanks.includes(16) && !uniqueRanks.includes(17)) {
+                    return { type: CARD_TYPES.STRAIGHT, value: uniqueRanks[0], length: uniqueRanks.length };
+                }
+            }
+            
+            if (cards.length >= 6 && cards.length % 2 === 0 && countValues.every(c => c === 2)) {
+                const isDoubleStraight = checkSequence(uniqueRanks);
+                if (isDoubleStraight && !uniqueRanks.includes(15) && !uniqueRanks.includes(16) && !uniqueRanks.includes(17)) {
+                    return { type: CARD_TYPES.DOUBLE_STRAIGHT, value: uniqueRanks[0], length: uniqueRanks.length };
+                }
+            }
+            
+            if (countValues[0] === 4) {
+                const fourRank = Object.keys(rankCounts).find(r => rankCounts[r] === 4);
+                if (cards.length === 6 || cards.length === 8) {
+                    return { type: CARD_TYPES.FOUR_TWO, value: Number(fourRank) };
+                }
+            }
+            
+            const tripleRanks = Object.keys(rankCounts)
+                .filter(r => rankCounts[r] === 3)
+                .map(Number)
+                .sort((a, b) => a - b);
+            
+            if (tripleRanks.length >= 2) {
+                const isTripleStraight = checkSequence(tripleRanks);
+                if (isTripleStraight && !tripleRanks.includes(15)) {
+                    const tripleCount = tripleRanks.length;
+                    const remainingCards = cards.length - tripleCount * 3;
+                    
+                    if (remainingCards === 0) {
+                        return { type: CARD_TYPES.TRIPLE_STRAIGHT, value: tripleRanks[0], length: tripleCount, carry: 0 };
+                    } else if (remainingCards === tripleCount) {
+                        return { type: CARD_TYPES.TRIPLE_STRAIGHT, value: tripleRanks[0], length: tripleCount, carry: 1 };
+                    } else if (remainingCards === tripleCount * 2) {
+                        return { type: CARD_TYPES.TRIPLE_STRAIGHT, value: tripleRanks[0], length: tripleCount, carry: 2 };
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        function checkSequence(ranks) {
+            if (ranks.length < 2) return false;
+            
+            const sorted = [...ranks].sort((a, b) => a - b);
+            
+            for (let i = 1; i < sorted.length; i++) {
+                if (sorted[i] - sorted[i-1] !== 1) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        function canBeat(cards, lastCards, lastType) {
+            const currentType = identifyCardType(cards);
+            
+            if (!currentType) return false;
+            
+            if (lastType === null) return true;
+            
+            if (currentType.type === CARD_TYPES.ROCKET) {
+                return true;
+            }
+            
+            if (currentType.type === CARD_TYPES.BOMB) {
+                if (lastType.type === CARD_TYPES.ROCKET) {
+                    return false;
+                }
+                if (lastType.type === CARD_TYPES.BOMB) {
+                    return currentType.value > lastType.value;
+                }
+                return true;
+            }
+            
+            if (currentType.type !== lastType.type) {
+                return false;
+            }
+            
+            if (currentType.type === CARD_TYPES.STRAIGHT || 
+                currentType.type === CARD_TYPES.DOUBLE_STRAIGHT ||
+                currentType.type === CARD_TYPES.TRIPLE_STRAIGHT) {
+                if (currentType.length !== lastType.length) {
+                    return false;
+                }
+                if (currentType.type === CARD_TYPES.TRIPLE_STRAIGHT) {
+                    if (currentType.carry !== lastType.carry) {
+                        return false;
+                    }
+                }
+            }
+            
+            return currentType.value > lastType.value;
+        }
+
+        function startGame(mode) {
+            gameState.mode = mode;
+            gameState.gameOver = false;
+            gameState.selectedCards = [];
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameContainer').classList.remove('hidden');
+            
+            initPlayers(mode);
+            dealCards();
+            startBidding();
+        }
+
+        function startBidding() {
+            gameState.isBidding = true;
+            gameState.landlordIndex = -1;
+            gameState.bidWinner = -1;
+            gameState.highestBid = 0;
+            gameState.currentPlayerIndex = Math.floor(Math.random() * 3);
+            
+            document.getElementById('bidArea').classList.remove('hidden');
+            document.getElementById('gameInfo').classList.add('hidden');
+            document.getElementById('actionButtons').classList.add('hidden');
+            
+            updateBidDisplay();
+            
+            if (gameState.players[gameState.currentPlayerIndex].isAI) {
+                setTimeout(aiBid, 1000);
+            }
+        }
+
+        function updateBidDisplay() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            document.getElementById('bidTurnText').textContent = `当前叫分：${player.name}`;
+            
+            const bidButtons = document.getElementById('bidButtons');
+            if (player.isAI) {
+                bidButtons.classList.add('hidden');
+            } else {
+                bidButtons.classList.remove('hidden');
+                
+                const btn1 = bidButtons.querySelector('button:nth-child(2)');
+                const btn2 = bidButtons.querySelector('button:nth-child(3)');
+                const btn3 = bidButtons.querySelector('button:nth-child(4)');
+                
+                btn1.disabled = gameState.highestBid >= 1;
+                btn2.disabled = gameState.highestBid >= 2;
+                btn3.disabled = gameState.highestBid >= 3;
+            }
+        }
+
+        function playerBid(bid) {
+            if (gameState.players[gameState.currentPlayerIndex].isAI) return;
+            
+            processBid(gameState.currentPlayerIndex, bid);
+        }
+
+        function processBid(playerIndex, bid) {
+            const player = gameState.players[playerIndex];
+            
+            if (bid > gameState.highestBid) {
+                gameState.highestBid = bid;
+                gameState.bidWinner = playerIndex;
+                showMessage(`${player.name} 叫了 ${bid} 分`, 1500);
+            } else {
+                showMessage(`${player.name} 不叫`, 1500);
+            }
+            
+            if (bid === 3) {
+                setTimeout(() => finishBidding(playerIndex), 1500);
+                return;
+            }
+            
+            let nextPlayerIndex = (playerIndex + 1) % 3;
+            let passCount = 0;
+            
+            while (nextPlayerIndex !== playerIndex) {
+                if (gameState.players[nextPlayerIndex].isAI) {
+                    passCount++;
+                }
+                nextPlayerIndex = (nextPlayerIndex + 1) % 3;
+            }
+            
+            gameState.currentPlayerIndex = (playerIndex + 1) % 3;
+            
+            if (gameState.bidWinner === -1 && passCount === 3) {
+                setTimeout(() => {
+                    showMessage('无人叫地主，重新发牌', 2000);
+                    setTimeout(() => startGame(gameState.mode), 2000);
+                }, 1500);
+                return;
+            }
+            
+            setTimeout(() => {
+                if (gameState.players[gameState.currentPlayerIndex].isAI) {
+                    aiBid();
+                } else {
+                    updateBidDisplay();
+                }
+            }, 1500);
+        }
+
+        function aiBid() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            
+            const cardStrength = evaluateCards(player.cards);
+            
+            let bid = 0;
+            
+            if (cardStrength >= 8) {
+                bid = 3;
+            } else if (cardStrength >= 6) {
+                bid = gameState.highestBid < 2 ? 2 : 0;
+            } else if (cardStrength >= 4) {
+                bid = gameState.highestBid < 1 ? 1 : 0;
+            }
+            
+            if (Math.random() < 0.1 && bid === 0 && gameState.highestBid < 3) {
+                bid = gameState.highestBid + 1;
+            }
+            
+            if (bid > 3) bid = 3;
+            if (bid <= gameState.highestBid) bid = 0;
+            
+            processBid(gameState.currentPlayerIndex, bid);
+        }
+
+        function evaluateCards(cards) {
+            let score = 0;
+            
+            const hasBigJoker = cards.some(c => c.value === 'BIG_JOKER');
+            const hasSmallJoker = cards.some(c => c.value === 'SMALL_JOKER');
+            
+            if (hasBigJoker && hasSmallJoker) {
+                score += 6;
+            } else if (hasBigJoker) {
+                score += 3;
+            } else if (hasSmallJoker) {
+                score += 1;
+            }
+            
+            const rankCounts = {};
+            for (let card of cards) {
+                rankCounts[card.rank] = (rankCounts[card.rank] || 0) + 1;
+            }
+            
+            for (let rank in rankCounts) {
+                const count = rankCounts[rank];
+                const rankNum = Number(rank);
+                
+                if (count === 4) {
+                    score += 4;
+                }
+                if (count === 3) {
+                    score += 2;
+                }
+                if (rankNum >= 15) {
+                    score += count * 2;
+                }
+            }
+            
+            return score;
+        }
+
+        function finishBidding(landlordIndex) {
+            gameState.isBidding = false;
+            gameState.landlordIndex = landlordIndex;
+            gameState.players[landlordIndex].isLandlord = true;
+            gameState.currentPlayerIndex = landlordIndex;
+            
+            for (let card of gameState.landlordCards) {
+                gameState.players[landlordIndex].addCard(card);
+            }
+            
+            showLandlordCards();
+            showMessage(`${gameState.players[landlordIndex].name} 成为地主！`, 2000);
+            
+            setTimeout(() => {
+                document.getElementById('bidArea').classList.add('hidden');
+                document.getElementById('gameInfo').classList.remove('hidden');
+                
+                startPlay();
+            }, 2000);
+        }
+
+        function showLandlordCards() {
+            const preview = document.getElementById('landlordPreview');
+            preview.classList.remove('hidden');
+            preview.innerHTML = '';
+            
+            for (let card of gameState.landlordCards) {
+                const cardElement = renderCard(card, false, false);
+                cardElement.style.margin = '0 5px';
+                cardElement.onclick = null;
+                preview.appendChild(cardElement);
+            }
+        }
+
+        function startPlay() {
+            gameState.lastPlayedCards = [];
+            gameState.lastPlayedType = null;
+            gameState.lastPlayedPlayer = -1;
+            gameState.passCount = 0;
+            
+            updateTurnDisplay();
+            renderAllPlayers();
+            
+            if (gameState.players[gameState.currentPlayerIndex].isAI) {
+                setTimeout(aiPlay, 1500);
+            } else {
+                document.getElementById('actionButtons').classList.remove('hidden');
+                updateActionButtons();
+            }
+        }
+
+        function updateTurnDisplay() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            document.getElementById('turnText').textContent = `当前回合：${player.name}`;
+            
+            if (player.isLandlord) {
+                document.getElementById('turnText').textContent += ' 👑';
+            }
+        }
+
+        function updateActionButtons() {
+            const passBtn = document.getElementById('passBtn');
+            const playBtn = document.getElementById('playBtn');
+            const hintBtn = document.getElementById('hintBtn');
+            
+            const player = gameState.players[gameState.currentPlayerIndex];
+            if (player.isAI) {
+                document.getElementById('actionButtons').classList.add('hidden');
+                return;
+            }
+            
+            document.getElementById('actionButtons').classList.remove('hidden');
+            
+            passBtn.disabled = gameState.lastPlayedPlayer === -1;
+            
+            const currentType = identifyCardType(gameState.selectedCards);
+            playBtn.disabled = !currentType || 
+                (gameState.lastPlayedType !== null && 
+                 !canBeat(gameState.selectedCards, gameState.lastPlayedCards, gameState.lastPlayedType));
+        }
+
+        function playerPlay() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            if (player.isAI || gameState.selectedCards.length === 0) return;
+            
+            const cardType = identifyCardType(gameState.selectedCards);
+            if (!cardType) {
+                showMessage('无效牌型！', 1500);
+                return;
+            }
+            
+            if (gameState.lastPlayedType !== null && 
+                !canBeat(gameState.selectedCards, gameState.lastPlayedCards, gameState.lastPlayedType)) {
+                showMessage('打不过上家的牌！', 1500);
+                return;
+            }
+            
+            playCards(player, gameState.selectedCards, cardType);
+        }
+
+        function playerPass() {
+            if (gameState.lastPlayedPlayer === -1) return;
+            
+            const player = gameState.players[gameState.currentPlayerIndex];
+            
+            showMessage(`${player.name} 不出`, 1500);
+            gameState.passCount++;
+            
+            if (gameState.passCount >= 2) {
+                gameState.lastPlayedCards = [];
+                gameState.lastPlayedType = null;
+                gameState.lastPlayedPlayer = -1;
+                gameState.passCount = 0;
+                
+                clearPlayedCards();
+            }
+            
+            nextTurn();
+        }
+
+        function playCards(player, cards, cardType) {
+            player.removeCards(cards);
+            
+            gameState.lastPlayedCards = cards;
+            gameState.lastPlayedType = cardType;
+            gameState.lastPlayedPlayer = gameState.currentPlayerIndex;
+            gameState.passCount = 0;
+            
+            for (let card of cards) {
+                card.isSelected = false;
+            }
+            gameState.selectedCards = [];
+            
+            renderPlayedCards(player, cards);
+            renderPlayerCards(player);
+            updateAvatars();
+            
+            if (player.cards.length === 0) {
+                gameOver(gameState.currentPlayerIndex);
+                return;
+            }
+            
+            nextTurn();
+        }
+
+        function clearPlayedCards() {
+            for (let player of gameState.players) {
+                const containerId = getPositionElementId(player.position, 'played');
+                const container = document.getElementById(containerId);
+                if (container) {
+                    container.innerHTML = '';
+                }
+            }
+        }
+
+        function nextTurn() {
+            gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % 3;
+            
+            updateTurnDisplay();
+            
+            const player = gameState.players[gameState.currentPlayerIndex];
+            
+            if (player.isAI) {
+                document.getElementById('actionButtons').classList.add('hidden');
+                setTimeout(aiPlay, 1500);
+            } else {
+                document.getElementById('actionButtons').classList.remove('hidden');
+                updateActionButtons();
+            }
+        }
+
+        function aiPlay() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            
+            if (!player.isAI) return;
+            
+            const possibleCards = findPlayableCards(player.cards, gameState.lastPlayedCards, gameState.lastPlayedType);
+            
+            if (possibleCards.length > 0 && Math.random() < 0.9) {
+                const cardsToPlay = selectBestCards(possibleCards);
+                const cardType = identifyCardType(cardsToPlay);
+                
+                showMessage(`${player.name} 出牌`, 1000);
+                setTimeout(() => {
+                    playCards(player, cardsToPlay, cardType);
+                }, 1000);
+            } else {
+                if (gameState.lastPlayedPlayer === -1) {
+                    const firstPlayCards = findFirstPlayCards(player.cards);
+                    if (firstPlayCards.length > 0) {
+                        const cardType = identifyCardType(firstPlayCards);
+                        showMessage(`${player.name} 出牌`, 1000);
+                        setTimeout(() => {
+                            playCards(player, firstPlayCards, cardType);
+                        }, 1000);
+                        return;
+                    }
+                }
+                
+                playerPass();
+            }
+        }
+
+        function findFirstPlayCards(cards) {
+            const sortedCards = [...cards].sort((a, b) => a.rank - b.rank);
+            
+            const rankCounts = {};
+            for (let card of sortedCards) {
+                if (!rankCounts[card.rank]) {
+                    rankCounts[card.rank] = [];
+                }
+                rankCounts[card.rank].push(card);
+            }
+            
+            for (let card of sortedCards) {
+                if (card.rank < 15) {
+                    return [card];
+                }
+            }
+            
+            for (let rank in rankCounts) {
+                if (rankCounts[rank].length === 2 && Number(rank) < 15) {
+                    return rankCounts[rank];
+                }
+            }
+            
+            for (let rank in rankCounts) {
+                if (rankCounts[rank].length === 3 && Number(rank) < 15) {
+                    return rankCounts[rank];
+                }
+            }
+            
+            return sortedCards.slice(0, 1);
+        }
+
+        function findPlayableCards(cards, lastCards, lastType) {
+            const playable = [];
+            
+            if (lastType === null) {
+                return [];
+            }
+            
+            const rankCounts = {};
+            for (let card of cards) {
+                if (!rankCounts[card.rank]) {
+                    rankCounts[card.rank] = [];
+                }
+                rankCounts[card.rank].push(card);
+            }
+            
+            if (lastType.type === CARD_TYPES.SINGLE) {
+                for (let card of cards) {
+                    if (card.rank > lastType.value) {
+                        playable.push([card]);
+                    }
+                }
+            }
+            
+            if (lastType.type === CARD_TYPES.PAIR) {
+                for (let rank in rankCounts) {
+                    if (rankCounts[rank].length >= 2 && Number(rank) > lastType.value) {
+                        playable.push(rankCounts[rank].slice(0, 2));
+                    }
+                }
+            }
+            
+            if (lastType.type === CARD_TYPES.TRIPLE) {
+                for (let rank in rankCounts) {
+                    if (rankCounts[rank].length >= 3 && Number(rank) > lastType.value) {
+                        playable.push(rankCounts[rank].slice(0, 3));
+                    }
+                }
+            }
+            
+            if (lastType.type === CARD_TYPES.TRIPLE_ONE) {
+                for (let rank in rankCounts) {
+                    if (rankCounts[rank].length >= 3 && Number(rank) > lastType.value) {
+                        const triple = rankCounts[rank].slice(0, 3);
+                        for (let card of cards) {
+                            if (card.rank !== Number(rank)) {
+                                playable.push([...triple, card]);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (lastType.type === CARD_TYPES.STRAIGHT) {
+                const straightLength = lastType.length;
+                const uniqueRanks = [...new Set(cards.map(c => c.rank))].sort((a, b) => a - b)
+                    .filter(r => r < 15);
+                
+                for (let i = 0; i <= uniqueRanks.length - straightLength; i++) {
+                    const sequence = uniqueRanks.slice(i, i + straightLength);
+                    if (checkSequence(sequence) && sequence[0] > lastType.value) {
+                        const straightCards = [];
+                        for (let rank of sequence) {
+                            const card = cards.find(c => c.rank === rank);
+                            if (card) {
+                                straightCards.push(card);
+                            }
+                        }
+                        if (straightCards.length === straightLength) {
+                            playable.push(straightCards);
+                        }
+                    }
+                }
+            }
+            
+            for (let rank in rankCounts) {
+                if (rankCounts[rank].length === 4) {
+                    if (lastType.type === CARD_TYPES.BOMB) {
+                        if (Number(rank) > lastType.value) {
+                            playable.push(rankCounts[rank]);
+                        }
+                    } else if (lastType.type !== CARD_TYPES.ROCKET) {
+                        playable.push(rankCounts[rank]);
+                    }
+                }
+            }
+            
+            const hasBigJoker = cards.some(c => c.value === 'BIG_JOKER');
+            const hasSmallJoker = cards.some(c => c.value === 'SMALL_JOKER');
+            
+            if (hasBigJoker && hasSmallJoker) {
+                const rocket = [
+                    cards.find(c => c.value === 'SMALL_JOKER'),
+                    cards.find(c => c.value === 'BIG_JOKER')
+                ];
+                playable.push(rocket);
+            }
+            
+            return playable;
+        }
+
+        function selectBestCards(possibleCards) {
+            if (possibleCards.length === 0) return [];
+            
+            possibleCards.sort((a, b) => {
+                const typeA = identifyCardType(a);
+                const typeB = identifyCardType(b);
+                
+                if (typeA.type === CARD_TYPES.ROCKET) return 1;
+                if (typeB.type === CARD_TYPES.ROCKET) return -1;
+                if (typeA.type === CARD_TYPES.BOMB && typeB.type !== CARD_TYPES.BOMB) return 1;
+                if (typeB.type === CARD_TYPES.BOMB && typeA.type !== CARD_TYPES.BOMB) return -1;
+                
+                return typeA.value - typeB.value;
+            });
+            
+            return possibleCards[0];
+        }
+
+        function showHint() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            if (player.isAI) return;
+            
+            for (let card of player.cards) {
+                card.isSelected = false;
+            }
+            gameState.selectedCards = [];
+            renderPlayerCards(player);
+            
+            const possibleCards = findPlayableCards(player.cards, gameState.lastPlayedCards, gameState.lastPlayedType);
+            
+            if (possibleCards.length > 0) {
+                const hintCards = selectBestCards(possibleCards);
+                
+                for (let hintCard of hintCards) {
+                    const card = player.cards.find(c => c.id === hintCard.id);
+                    if (card) {
+                        card.isSelected = true;
+                        gameState.selectedCards.push(card);
+                    }
+                }
+                
+                renderPlayerCards(player);
+                checkCardType();
+                updateActionButtons();
+            } else if (gameState.lastPlayedPlayer === -1) {
+                const firstCards = findFirstPlayCards(player.cards);
+                if (firstCards.length > 0) {
+                    for (let firstCard of firstCards) {
+                        const card = player.cards.find(c => c.id === firstCard.id);
+                        if (card) {
+                            card.isSelected = true;
+                            gameState.selectedCards.push(card);
+                        }
+                    }
+                    renderPlayerCards(player);
+                    checkCardType();
+                    updateActionButtons();
+                }
+            } else {
+                showMessage('没有可出的牌，请选择不出', 2000);
+            }
+        }
+
+        function gameOver(winnerIndex) {
+            gameState.gameOver = true;
+            
+            const winner = gameState.players[winnerIndex];
+            const isLandlordWin = winner.isLandlord;
+            
+            let message = '';
+            if (gameState.mode === 'ai') {
+                if (!winner.isAI) {
+                    message = isLandlordWin ? '🎉 恭喜你！地主获胜！' : '🎉 恭喜你！农民获胜！';
+                } else {
+                    message = isLandlordWin ? '😢 电脑地主获胜！' : '😢 电脑农民获胜！';
+                }
+            } else {
+                message = isLandlordWin ? 
+                    `🎉 ${winner.name} (地主) 获胜！` : 
+                    `🎉 农民获胜！`;
+            }
+            
+            showGameEndMessage(message);
+        }
+
+        function showGameEndMessage(message) {
+            const msgElement = document.getElementById('gameMessage');
+            msgElement.innerHTML = `
+                <div>${message}</div>
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="restartGame()">再来一局</button>
+                    <button class="btn btn-secondary" onclick="backToStart()" style="margin-left: 10px;">返回主菜单</button>
+                </div>
+            `;
+            msgElement.classList.remove('hidden');
+        }
+
+        function showMessage(text, duration = 2000) {
+            const msgElement = document.getElementById('gameMessage');
+            msgElement.textContent = text;
+            msgElement.classList.remove('hidden');
+            
+            setTimeout(() => {
+                msgElement.classList.add('hidden');
+            }, duration);
+        }
+
+        function restartGame() {
+            document.getElementById('gameMessage').classList.add('hidden');
+            startGame(gameState.mode);
+        }
+
+        function backToStart() {
+            document.getElementById('gameMessage').classList.add('hidden');
+            document.getElementById('gameContainer').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const hint = document.createElement('div');
+            hint.className = 'card-type-hint hidden';
+            document.body.appendChild(hint);
+        });
+    </script>
+</body>
+</html>
