@@ -38,20 +38,34 @@
         
         .top-player {
             justify-content: center;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
+            flex-direction: column;
+            align-items: center;
         }
         
         .middle-area {
             flex: 1;
             display: flex;
-            align-items: center;
+            align-items: stretch;
             justify-content: space-between;
             width: 100%;
-            padding: 0 50px;
+            padding: 0 30px;
         }
         
         .left-player, .right-player {
-            width: 200px;
+            width: 180px;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding-top: 20px;
+        }
+        
+        .left-player .player-info, .right-player .player-info {
+            margin-bottom: 15px;
+        }
+        
+        .top-player .player-info {
+            margin-bottom: 10px;
         }
         
         .center-played-area {
@@ -160,12 +174,28 @@
         }
         
         .card-value {
-            font-size: 24px;
+            font-size: 18px;
             font-weight: bold;
+            position: absolute;
+            top: 5px;
+            left: 8px;
         }
         
         .card-suit {
-            font-size: 28px;
+            font-size: 22px;
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .card-value-bottom {
+            font-size: 18px;
+            font-weight: bold;
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            transform: rotate(180deg);
         }
         
         .card.red {
@@ -184,6 +214,19 @@
         .card.joker-black {
             background: linear-gradient(145deg, #2c3e50, #1a252f);
             color: #fff;
+        }
+        
+        .card.joker-red .card-value,
+        .card.joker-black .card-value {
+            position: static;
+            transform: none;
+        }
+        
+        .card.joker-red .card-suit,
+        .card.joker-black .card-suit {
+            position: static;
+            transform: none;
+            font-size: 20px;
         }
         
         .played-cards {
@@ -685,8 +728,12 @@
                 const suitDiv = document.createElement('div');
                 suitDiv.className = 'card-suit';
                 suitDiv.textContent = card.suit;
+                const valueBottomDiv = document.createElement('div');
+                valueBottomDiv.className = 'card-value-bottom';
+                valueBottomDiv.textContent = card.value;
                 div.appendChild(valueDiv);
                 div.appendChild(suitDiv);
+                div.appendChild(valueBottomDiv);
             }
             
             if (isSelectable && !card.isAI) {
@@ -759,18 +806,39 @@
             const isCurrentPlayer = player === gameState.players[gameState.currentPlayerIndex];
             const isFaceDown = player.isAI && gameState.mode === 'ai';
             
+            const isBottomPlayer = player.position === 'bottom';
+            const isTopPlayer = player.position === 'top';
+            const isLeftPlayer = player.position === 'left';
+            
+            let overlap = '-30px';
+            let cardWidth = '70px';
+            let cardHeight = '100px';
+            
+            if (isFaceDown) {
+                overlap = '-45px';
+                cardWidth = '50px';
+                cardHeight = '70px';
+            } else if (isLeftPlayer) {
+                overlap = '-85px';
+                cardWidth = '70px';
+                cardHeight = '100px';
+            } else if (isTopPlayer) {
+                overlap = '-55px';
+            }
+            
             for (let i = 0; i < player.cards.length; i++) {
                 const card = player.cards[i];
                 const cardElement = renderCard(card, isFaceDown, isCurrentPlayer && !player.isAI);
                 
-                if (!isFaceDown) {
-                    cardElement.style.marginLeft = i === 0 ? '0' : '-50px';
-                    cardElement.style.zIndex = i;
-                } else {
-                    cardElement.style.marginLeft = i === 0 ? '0' : '-60px';
-                    cardElement.style.zIndex = i;
-                    cardElement.style.width = '50px';
-                    cardElement.style.height = '70px';
+                cardElement.style.marginLeft = i === 0 ? '0' : overlap;
+                cardElement.style.zIndex = i;
+                cardElement.style.width = cardWidth;
+                cardElement.style.height = cardHeight;
+                
+                if (isLeftPlayer && !isFaceDown) {
+                    cardElement.style.transform = 'rotate(90deg)';
+                    cardElement.style.transformOrigin = 'center center';
+                    cardElement.style.marginLeft = i === 0 ? '0' : '-80px';
                 }
                 
                 container.appendChild(cardElement);
